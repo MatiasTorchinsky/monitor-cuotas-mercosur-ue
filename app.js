@@ -1,26 +1,12 @@
 (function () {
   'use strict';
 
-  // Paleta institucional (tonos azules y acentos complementarios sobrios para series múltiples)
+  // Paleta institucional (tonos azules)
   const COLORS = {
     licencia: '#1B4F8A',
-    fifo: '#2E86DE',
+    sinLicencia: '#2E86DE',
     balance: '#CBD8E8',
-    lineHighlight: '#0B2545',
-    seriesPalette: [
-      '#0B2545',
-      '#2E86DE',
-      '#0284C7',
-      '#4F46E5',
-      '#0D9488',
-      '#6366F1',
-      '#0369A1',
-      '#3B82F6',
-      '#1D4ED8',
-      '#64748B',
-      '#0EA5E9',
-      '#1E3A8A'
-    ]
+    lineHighlight: '#0B2545'
   };
 
   const state = {
@@ -29,19 +15,11 @@
     filterEstado: 'ALL',
     search: '',
     rankingSort: 'uso_desc',
-    evoTab: 'comparativa',
-    compSource: 'FIFO',
-    compMetric: 'uso_pct',
-    selectedProducts: {
-      FIFO: new Set(),
-      Licencia: new Set()
-    },
     detailId: null,
     tableSort: { key: 'uso_actual_pct', dir: 'desc' }
   };
 
   let chartRanking = null;
-  let chartComparativa = null;
   let chartDetalle = null;
 
   const fmtNum = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
@@ -65,11 +43,22 @@
   }
 
   function formatShortPeriod(periodo) {
-    // "01/10/2026-30/10/2026" -> "Oct 2026"
     const match = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(periodo || '');
     if (!match) return periodo || '—';
     const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     return `${months[parseInt(match[2], 10) - 1]} ${match[3]}`;
+  }
+
+  function isSinLicencia(cuota) {
+    return cuota.tipo === 'Sin licencia' || cuota.tipo === 'FIFO';
+  }
+
+  function getTipoLabel(cuota) {
+    return isSinLicencia(cuota) ? 'Sin licencia' : 'Licencia de importación';
+  }
+
+  function getTipoBadgeLabel(cuota) {
+    return isSinLicencia(cuota) ? 'Sin licencia' : 'Licencia de importación';
   }
 
   async function loadData() {
@@ -86,12 +75,13 @@
   function getFilteredCuotas() {
     const q = state.search.trim().toLowerCase();
     return state.data.cuotas.filter((c) => {
-      if (state.filterTipo !== 'ALL' && c.tipo !== state.filterTipo) return false;
+      if (state.filterTipo === 'Sin licencia' && !isSinLicencia(c)) return false;
+      if (state.filterTipo === 'Licencia' && isSinLicencia(c)) return false;
       if (state.filterEstado === 'ACTIVE' && c.uso_actual_pct <= 0) return false;
       if (state.filterEstado === 'FULL' && c.uso_actual_pct < 99.9) return false;
       if (state.filterEstado === 'ZERO' && c.uso_actual_pct > 0) return false;
       if (q) {
-        const hay = [c.producto, c.descripcion_en, c.codigo_orden, c.trq_acuerdo, c.fuente]
+        const hay = [c.producto, c.codigo_orden, c.trq_acuerdo, c.fuente, getTipoLabel(c)]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
@@ -115,7 +105,13 @@
       a.href = f.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = f.seccion ? `${f.nombre} — ${f.seccion}` : f.nombre;
+      let label = f.nombre;
+      if (/licencia/i.test(label)) {
+        label = 'Licencia de importación (DG AGRI)';
+      } else if (/primero llegado/i.test(label)) {
+        label = 'Sin licencia (DG TAXUD)';
+      }
+      a.textContent = f.seccion ? `${label} — ${f.seccion}` : label;
       li.appendChild(a);
       list.appendChild(li);
     });
@@ -123,8 +119,8 @@
 
   function renderKPIs(cuotas) {
     const total = cuotas.length;
-    const fifoCount = cuotas.filter((c) => c.tipo === 'FIFO').length;
-    const licCount = cuotas.filter((c) => c.tipo === 'Licencia').length;
+    const sinLicCount = cuotas.filter((c) => isSinLicencia(c)).length;
+    const licCount = cuotas.filter((c) => !isSinLicencia(c)).length;
     const activas = cuotas.filter((c) => c.uso_actual_pct > 0);
     const agotadas = cuotas.filter((c) => c.uso_actual_pct >= 99.9);
     const avgAll = total ? cuotas.reduce((s, c) => s + c.uso_actual_pct, 0) / total : 0;
@@ -133,7 +129,8 @@
       : 0;
 
     document.getElementById('kpi-total').textContent = total;
-    document.getElementById('kpi-total-sub').textContent = `${fifoCount} FIFO · ${licCount} Licencia`;
+    document.getElementById('kpi-total-sub').textContent =
+      `${sinLicCount} Sin licencia (DG TAXUD) · ${licCount} Licencia (DG AGRI)`;
 
     document.getElementById('kpi-activas').textContent = `${activas.length} de ${total}`;
     document.getElementById('kpi-activas-sub').textContent =
@@ -142,7 +139,8 @@
     document.getElementById('kpi-agotadas').textContent = agotadas.length;
     document.getElementById('kpi-agotadas-sub').textContent =
       agotadas.length
-        ? agotadas.slice(0, 2).map((c) => c.producto).join(', ') + (agotadas.length > 2 ? ` y ${agotadas.length - 2} más` : '')
+        ? agotadas.slice(0, 2).map((c) => c.producto).join(', ') +
+          (agotadas.length > 2 ? ` y ${agotadas.length - 2} más` : '')
         : 'Ninguna en la selección actual';
 
     document.getElementById('kpi-promedio').textContent = formatPct(avgAll);
@@ -175,12 +173,10 @@
       }
     });
 
-    // Altura dinámica según cantidad de barras visibles
     const dynamicHeight = Math.max(260, sorted.length * 26 + 70);
     el.style.height = `${dynamicHeight}px`;
     chartRanking.resize();
 
-    // ECharts horizontal pone el primer ítem abajo, así que invertimos para que el #1 quede arriba
     const reversed = [...sorted].reverse();
 
     const option = {
@@ -206,15 +202,15 @@
         formatter: (params) => {
           const d = params[0].data;
           const c = d.cuota;
-          const corte = c.tipo === 'FIFO' ? formatIsoDate(c.ultimo_corte) : formatShortPeriod(c.ultimo_corte);
+          const corte = isSinLicencia(c) ? formatIsoDate(c.ultimo_corte) : formatShortPeriod(c.ultimo_corte);
           return [
             `<div style="font-weight:700;margin-bottom:4px;">${c.producto}</div>`,
-            `<div style="color:#bae6fd;margin-bottom:6px;">${c.tipo} · ${c.fuente}${c.codigo_orden ? ' · ' + c.codigo_orden : ''}</div>`,
+            `<div style="color:#bae6fd;margin-bottom:6px;">${getTipoLabel(c)} · ${c.fuente}${c.codigo_orden ? ' · ' + c.codigo_orden : ''}</div>`,
             `<div>Utilización: <strong>${formatPct(c.uso_actual_pct)}</strong></div>`,
             `<div>Utilizado: <strong>${formatNumber(c.importaciones_actual, c.unidad)}</strong></div>`,
             `<div>Cuota habilitada: <strong>${formatNumber(c.volumen_actual, c.unidad)}</strong></div>`,
             `<div>Saldo disponible: <strong>${formatNumber(c.balance_actual, c.unidad)}</strong></div>`,
-            `<div style="margin-top:4px;font-size:11px;color:#9ec0e6;">Corte: ${corte} (clic para ver detalle)</div>`
+            `<div style="margin-top:4px;font-size:11px;color:#9ec0e6;">Corte: ${corte} (clic para ver foco)</div>`
           ].join('');
         }
       },
@@ -264,7 +260,7 @@
             cuotaId: c.id,
             cuota: c,
             itemStyle: {
-              color: c.tipo === 'Licencia' ? COLORS.licencia : COLORS.fifo,
+              color: isSinLicencia(c) ? COLORS.sinLicencia : COLORS.licencia,
               borderRadius: [0, 4, 4, 0]
             }
           })),
@@ -284,172 +280,9 @@
     chartRanking.setOption(option, true);
   }
 
-  function initDefaultSelections() {
-    ['FIFO', 'Licencia'].forEach((tipo) => {
-      const items = state.data.cuotas.filter((c) => c.tipo === tipo);
-      const active = items.filter((c) => c.uso_actual_pct > 0);
-      state.selectedProducts[tipo] = new Set((active.length ? active : items.slice(0, 5)).map((c) => c.id));
-    });
-
-    // Por defecto abrir detalle en Miel (caso más dinámico) o primera activa
+  function initDefaultSelection() {
     const miel = state.data.cuotas.find((c) => c.producto.toLowerCase() === 'miel');
     state.detailId = miel ? miel.id : state.data.cuotas[0].id;
-  }
-
-  function renderChips() {
-    const container = document.getElementById('product-chips');
-    const items = state.data.cuotas
-      .filter((c) => c.tipo === state.compSource)
-      .sort((a, b) => b.uso_actual_pct - a.uso_actual_pct || a.producto.localeCompare(b.producto));
-
-    const selectedSet = state.selectedProducts[state.compSource];
-    container.innerHTML = '';
-
-    items.forEach((c, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const isSelected = selectedSet.has(c.id);
-      btn.className = `chip${isSelected ? ' selected' : ''}`;
-      const color = COLORS.seriesPalette[idx % COLORS.seriesPalette.length];
-
-      const swatch = document.createElement('span');
-      swatch.className = 'chip-swatch';
-      swatch.style.background = isSelected ? color : '#cbd5e1';
-
-      btn.appendChild(swatch);
-      btn.appendChild(document.createTextNode(`${c.producto} (${formatPct(c.uso_actual_pct)})`));
-
-      btn.addEventListener('click', () => {
-        if (selectedSet.has(c.id)) {
-          selectedSet.delete(c.id);
-        } else {
-          selectedSet.add(c.id);
-        }
-        renderChips();
-        renderComparativaChart();
-      });
-
-      container.appendChild(btn);
-    });
-  }
-
-  function renderComparativaChart() {
-    const el = document.getElementById('chart-comparativa');
-    if (!chartComparativa) {
-      chartComparativa = echarts.init(el);
-    }
-
-    const isFifo = state.compSource === 'FIFO';
-    const xKeys = isFifo ? state.data.metadata.fechas_fifo : state.data.metadata.periodos_licencia;
-    const xLabels = isFifo ? xKeys.map(formatIsoDate) : xKeys.map(formatShortPeriod);
-
-    const items = state.data.cuotas
-      .filter((c) => c.tipo === state.compSource)
-      .sort((a, b) => b.uso_actual_pct - a.uso_actual_pct || a.producto.localeCompare(b.producto));
-
-    const selectedSet = state.selectedProducts[state.compSource];
-    const metric = state.compMetric;
-
-    const series = [];
-    items.forEach((c, idx) => {
-      if (!selectedSet.has(c.id)) return;
-      const color = COLORS.seriesPalette[idx % COLORS.seriesPalette.length];
-      const byKey = new Map();
-      c.serie.forEach((pt) => {
-        byKey.set(isFifo ? pt.fecha : pt.periodo, pt);
-      });
-
-      series.push({
-        name: c.producto,
-        type: 'line',
-        smooth: 0.15,
-        symbol: 'circle',
-        symbolSize: 6,
-        lineStyle: { width: 2.4, color },
-        itemStyle: { color },
-        data: xKeys.map((k) => {
-          const pt = byKey.get(k);
-          return pt ? pt[metric] : null;
-        })
-      });
-    });
-
-    const yAxisConfig =
-      metric === 'uso_pct'
-        ? {
-            type: 'value',
-            min: 0,
-            max: 100,
-            axisLabel: { formatter: '{value}%', color: '#6b7f96', fontSize: 11 },
-            splitLine: { lineStyle: { color: '#e6edf5', type: 'dashed' } }
-          }
-        : {
-            type: 'value',
-            axisLabel: {
-              formatter: (v) => fmtNum.format(v),
-              color: '#6b7f96',
-              fontSize: 11
-            },
-            splitLine: { lineStyle: { color: '#e6edf5', type: 'dashed' } }
-          };
-
-    const option = {
-      animationDuration: 300,
-      toolbox: {
-        right: 12,
-        top: 0,
-        feature: {
-          saveAsImage: {
-            title: 'Descargar PNG',
-            name: `evolucion_${state.compSource.toLowerCase()}`,
-            backgroundColor: '#ffffff',
-            pixelRatio: 2
-          }
-        }
-      },
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: '#0b2545',
-        borderColor: '#1b4f8a',
-        textStyle: { color: '#ffffff', fontSize: 12 },
-        formatter: (params) => {
-          if (!params || !params.length) return '';
-          const header = `<div style="font-weight:700;margin-bottom:6px;color:#bae6fd;">${params[0].axisValue}</div>`;
-          const rows = params
-            .filter((p) => p.value !== null && p.value !== undefined)
-            .sort((a, b) => b.value - a.value)
-            .map((p) => {
-              const val = metric === 'uso_pct' ? formatPct(p.value) : `${fmtNum.format(p.value)} TM`;
-              return `<div style="display:flex;justify-content:space-between;gap:16px;">
-                <span>${p.marker}${p.seriesName}</span>
-                <strong>${val}</strong>
-              </div>`;
-            });
-          return header + rows.join('');
-        }
-      },
-      legend: {
-        bottom: 0,
-        type: 'scroll',
-        textStyle: { color: '#475c74', fontSize: 12 }
-      },
-      grid: {
-        left: 64,
-        right: 24,
-        top: 38,
-        bottom: 48
-      },
-      xAxis: {
-        type: 'category',
-        data: xLabels,
-        axisLine: { lineStyle: { color: '#cbd5e1' } },
-        axisLabel: { color: '#475c74', fontSize: 11 }
-      },
-      yAxis: yAxisConfig,
-      series
-    };
-
-    chartComparativa.setOption(option, true);
   }
 
   function populateDetailSelect() {
@@ -457,15 +290,15 @@
     sel.innerHTML = '';
 
     const groups = [
-      { label: 'FIFO — DG TAXUD (semanal)', tipo: 'FIFO' },
-      { label: 'Licencias — DG AGRI (mensual)', tipo: 'Licencia' }
+      { label: 'Sin licencia — DG TAXUD (semanal)', match: (c) => isSinLicencia(c) },
+      { label: 'Licencia de importación — DG AGRI (mensual)', match: (c) => !isSinLicencia(c) }
     ];
 
     groups.forEach((g) => {
       const optgroup = document.createElement('optgroup');
       optgroup.label = g.label;
       state.data.cuotas
-        .filter((c) => c.tipo === g.tipo)
+        .filter(g.match)
         .sort((a, b) => a.producto.localeCompare(b.producto))
         .forEach((c) => {
           const opt = document.createElement('option');
@@ -486,7 +319,6 @@
     const sel = document.getElementById('detail-select');
     if (sel.value !== cuota.id) sel.value = cuota.id;
 
-    // Sidebar card
     const serie = cuota.serie;
     const prev = serie.length >= 2 ? serie[serie.length - 2] : null;
     const deltaPct = prev ? cuota.uso_actual_pct - prev.uso_pct : null;
@@ -495,14 +327,15 @@
         ? '—'
         : `${deltaPct > 0 ? '+' : ''}${fmtPct.format(deltaPct)} p.p.`;
 
-    const corte =
-      cuota.tipo === 'FIFO' ? formatIsoDate(cuota.ultimo_corte) : formatShortPeriod(cuota.ultimo_corte);
+    const corte = isSinLicencia(cuota)
+      ? formatIsoDate(cuota.ultimo_corte)
+      : formatShortPeriod(cuota.ultimo_corte);
 
     const sidebar = document.getElementById('detail-card');
     sidebar.innerHTML = `
       <h3 class="detail-title">${cuota.producto}</h3>
       <div class="detail-badges">
-        <span class="badge ${cuota.tipo === 'Licencia' ? 'badge-licencia' : 'badge-fifo'}">${cuota.tipo}</span>
+        <span class="badge ${isSinLicencia(cuota) ? 'badge-fifo' : 'badge-licencia'}">${getTipoBadgeLabel(cuota)}</span>
         <span class="badge badge-code">${cuota.fuente}</span>
         ${cuota.codigo_orden ? `<span class="badge badge-code">${cuota.codigo_orden}</span>` : ''}
       </div>
@@ -527,20 +360,17 @@
       <ul class="detail-meta-list">
         <li><span>Cuota habilitada</span><strong>${formatNumber(cuota.volumen_actual, cuota.unidad)}</strong></li>
         <li><span>Último corte</span><strong>${corte}</strong></li>
-        <li><span>Registros históricos</span><strong>${serie.length}</strong></li>
         ${cuota.trq_acuerdo ? `<li><span>Código TRQ acuerdo</span><strong>${cuota.trq_acuerdo}</strong></li>` : ''}
-        ${cuota.descripcion_en ? `<li><span>Referencia UE</span><strong>${cuota.descripcion_en}</strong></li>` : ''}
       </ul>
     `;
 
-    // Combined chart: Stacked Bars (Importaciones + Balance) + Line (% de uso)
     const el = document.getElementById('chart-detalle');
     if (!chartDetalle) {
       chartDetalle = echarts.init(el);
     }
 
     const xLabels = serie.map((pt) =>
-      cuota.tipo === 'FIFO' ? formatIsoDate(pt.fecha) : formatShortPeriod(pt.periodo)
+      isSinLicencia(cuota) ? formatIsoDate(pt.fecha) : formatShortPeriod(pt.periodo)
     );
 
     const option = {
@@ -551,7 +381,7 @@
         feature: {
           saveAsImage: {
             title: 'Descargar PNG',
-            name: `detalle_${cuota.id}`,
+            name: `foco_${cuota.id}`,
             backgroundColor: '#ffffff',
             pixelRatio: 2
           }
@@ -559,7 +389,7 @@
       },
       tooltip: {
         trigger: 'axis',
-        axisPointer: { type: 'cross' },
+        axisPointer: { type: 'none' },
         backgroundColor: '#0b2545',
         borderColor: '#1b4f8a',
         textStyle: { color: '#ffffff', fontSize: 12 },
@@ -616,7 +446,7 @@
           stack: 'vol',
           barMaxWidth: 34,
           itemStyle: {
-            color: cuota.tipo === 'Licencia' ? COLORS.licencia : COLORS.fifo
+            color: isSinLicencia(cuota) ? COLORS.sinLicencia : COLORS.licencia
           },
           data: serie.map((pt) => pt.importaciones)
         },
@@ -681,19 +511,19 @@
       const barColor =
         c.uso_actual_pct >= 99.9
           ? '#0B2545'
-          : c.tipo === 'Licencia'
-          ? COLORS.licencia
-          : COLORS.fifo;
+          : isSinLicencia(c)
+          ? COLORS.sinLicencia
+          : COLORS.licencia;
 
-      const corte = c.tipo === 'FIFO' ? formatIsoDate(c.ultimo_corte) : formatShortPeriod(c.ultimo_corte);
-      const codigoHtml = c.codigo_orden
-        ? `<span class="badge badge-code">${c.codigo_orden}</span>`
-        : `<span style="color:#6b7f96;">${c.fuente}</span>`;
+      const corte = isSinLicencia(c) ? formatIsoDate(c.ultimo_corte) : formatShortPeriod(c.ultimo_corte);
+      const fuenteHtml = c.codigo_orden
+        ? `<span class="badge badge-code">${c.fuente}</span> <span class="badge badge-code">${c.codigo_orden}</span>`
+        : `<span class="badge badge-code">${c.fuente}</span>`;
 
       tr.innerHTML = `
         <td class="product-cell">${c.producto}</td>
-        <td><span class="badge ${c.tipo === 'Licencia' ? 'badge-licencia' : 'badge-fifo'}">${c.tipo}</span></td>
-        <td>${codigoHtml}</td>
+        <td><span class="badge ${isSinLicencia(c) ? 'badge-fifo' : 'badge-licencia'}">${getTipoBadgeLabel(c)}</span></td>
+        <td>${fuenteHtml}</td>
         <td class="num">${formatNumber(c.volumen_actual, c.unidad)}</td>
         <td class="num">${formatNumber(c.importaciones_actual, c.unidad)}</td>
         <td class="num">${formatNumber(c.balance_actual, c.unidad)}</td>
@@ -715,114 +545,8 @@
 
   function openProductDetail(cuotaId) {
     state.detailId = cuotaId;
-    switchEvoTab('detalle');
     renderDetailView();
-    document.getElementById('seccion-evolucion').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function switchEvoTab(tabName) {
-    state.evoTab = tabName;
-    document.querySelectorAll('#evo-tabs .seg-btn').forEach((btn) => {
-      const active = btn.dataset.tab === tabName;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
-    document.getElementById('tab-comparativa').classList.toggle('active', tabName === 'comparativa');
-    document.getElementById('tab-detalle').classList.toggle('active', tabName === 'detalle');
-
-    if (tabName === 'comparativa') {
-      renderComparativaChart();
-      if (chartComparativa) chartComparativa.resize();
-    } else {
-      renderDetailView();
-      if (chartDetalle) chartDetalle.resize();
-    }
-  }
-
-  function downloadCsv(filename, rows) {
-    const csv = rows
-      .map((r) =>
-        r
-          .map((cell) => {
-            const s = cell === null || cell === undefined ? '' : String(cell);
-            return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-          })
-          .join(',')
-      )
-      .join('\r\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportFilteredSummary() {
-    const cuotas = getFilteredCuotas();
-    const header = [
-      'Producto',
-      'Mecanismo',
-      'Fuente',
-      'Codigo_Orden',
-      'TRQ_Acuerdo',
-      'Unidad',
-      'Cuota_Habilitada',
-      'Utilizado',
-      'Saldo_Disponible',
-      'Uso_Pct',
-      'Ultimo_Corte'
-    ];
-    const rows = cuotas.map((c) => [
-      c.producto,
-      c.tipo,
-      c.fuente,
-      c.codigo_orden || '',
-      c.trq_acuerdo || '',
-      c.unidad,
-      c.volumen_actual,
-      c.importaciones_actual,
-      c.balance_actual,
-      c.uso_actual_pct,
-      c.ultimo_corte
-    ]);
-    downloadCsv('resumen_cuotas_mercosur_ue.csv', [header, ...rows]);
-  }
-
-  function exportFullSeries() {
-    const header = [
-      'Producto',
-      'Mecanismo',
-      'Fuente',
-      'Codigo_Orden',
-      'Unidad',
-      'Fecha_o_Periodo',
-      'Cuota_Habilitada',
-      'Utilizado',
-      'Saldo_Disponible',
-      'Uso_Pct'
-    ];
-    const rows = [];
-    state.data.cuotas.forEach((c) => {
-      c.serie.forEach((pt) => {
-        rows.push([
-          c.producto,
-          c.tipo,
-          c.fuente,
-          c.codigo_orden || '',
-          c.unidad,
-          c.tipo === 'FIFO' ? pt.fecha : pt.periodo,
-          pt.volumen,
-          pt.importaciones,
-          pt.balance,
-          pt.uso_pct
-        ]);
-      });
-    });
-    downloadCsv('serie_historica_cuotas_mercosur_ue.csv', [header, ...rows]);
+    document.getElementById('seccion-foco').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function updateFilteredViews() {
@@ -861,49 +585,6 @@
       renderRankingChart(getFilteredCuotas());
     });
 
-    document.querySelectorAll('#evo-tabs .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => switchEvoTab(btn.dataset.tab));
-    });
-
-    document.querySelectorAll('#comp-source .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#comp-source .seg-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.compSource = btn.dataset.value;
-        renderChips();
-        renderComparativaChart();
-      });
-    });
-
-    document.querySelectorAll('#comp-metric .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#comp-metric .seg-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.compMetric = btn.dataset.value;
-        renderComparativaChart();
-      });
-    });
-
-    document.getElementById('chips-active-only').addEventListener('click', () => {
-      const items = state.data.cuotas.filter((c) => c.tipo === state.compSource && c.uso_actual_pct > 0);
-      state.selectedProducts[state.compSource] = new Set(items.map((c) => c.id));
-      renderChips();
-      renderComparativaChart();
-    });
-
-    document.getElementById('chips-all').addEventListener('click', () => {
-      const items = state.data.cuotas.filter((c) => c.tipo === state.compSource);
-      state.selectedProducts[state.compSource] = new Set(items.map((c) => c.id));
-      renderChips();
-      renderComparativaChart();
-    });
-
-    document.getElementById('chips-none').addEventListener('click', () => {
-      state.selectedProducts[state.compSource] = new Set();
-      renderChips();
-      renderComparativaChart();
-    });
-
     document.getElementById('detail-select').addEventListener('change', (e) => {
       state.detailId = e.target.value;
       renderDetailView();
@@ -916,18 +597,14 @@
           state.tableSort.dir = state.tableSort.dir === 'asc' ? 'desc' : 'asc';
         } else {
           state.tableSort.key = key;
-          state.tableSort.dir = key === 'producto' || key === 'tipo' ? 'asc' : 'desc';
+          state.tableSort.dir = key === 'producto' || key === 'tipo' || key === 'fuente' ? 'asc' : 'desc';
         }
         renderTable(getFilteredCuotas());
       });
     });
 
-    document.getElementById('btn-export-filtered').addEventListener('click', exportFilteredSummary);
-    document.getElementById('btn-export-all').addEventListener('click', exportFullSeries);
-
     window.addEventListener('resize', () => {
       if (chartRanking) chartRanking.resize();
-      if (chartComparativa) chartComparativa.resize();
       if (chartDetalle) chartDetalle.resize();
     });
   }
@@ -935,13 +612,12 @@
   async function init() {
     try {
       state.data = await loadData();
-      initDefaultSelections();
+      initDefaultSelection();
       renderHeaderAndFooter();
       populateDetailSelect();
       bindEvents();
       updateFilteredViews();
-      renderChips();
-      renderComparativaChart();
+      renderDetailView();
     } catch (err) {
       document.querySelector('.main-content').innerHTML = `
         <div class="card panel">
