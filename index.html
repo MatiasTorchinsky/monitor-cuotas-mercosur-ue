@@ -66,8 +66,8 @@
         <span class="filter-label">Mecanismo:</span>
         <div class="segmented" id="filter-tipo" role="group" aria-label="Filtrar por mecanismo">
           <button type="button" class="seg-btn active" data-value="ALL">Todas</button>
-          <button type="button" class="seg-btn" data-value="Sin licencia">Sin licencia (DG TAXUD)</button>
-          <button type="button" class="seg-btn" data-value="Licencia">Con licencia (DG AGRI)</button>
+          <button type="button" class="seg-btn" data-value="Sin licencia">Sin licencia<span class="hide-mobile"> (DG TAXUD)</span></button>
+          <button type="button" class="seg-btn" data-value="Licencia">Con licencia<span class="hide-mobile"> (DG AGRI)</span></button>
         </div>
       </div>
 
@@ -75,9 +75,9 @@
         <span class="filter-label">Estado:</span>
         <div class="segmented" id="filter-estado" role="group" aria-label="Filtrar por estado">
           <button type="button" class="seg-btn active" data-value="ALL">Todas</button>
-          <button type="button" class="seg-btn" data-value="ACTIVE">Con uso (&gt;0%)</button>
-          <button type="button" class="seg-btn" data-value="FULL">Agotadas (100%)</button>
-          <button type="button" class="seg-btn" data-value="ZERO">Sin uso (0%)</button>
+          <button type="button" class="seg-btn" data-value="ACTIVE">Con uso<span class="hide-mobile"> (&gt;0%)</span></button>
+          <button type="button" class="seg-btn" data-value="FULL">Agotadas<span class="hide-mobile"> (100%)</span></button>
+          <button type="button" class="seg-btn" data-value="ZERO">Sin uso<span class="hide-mobile"> (0%)</span></button>
         </div>
       </div>
 
@@ -140,7 +140,7 @@
     </section>
 
     <!-- Sección 3: Tabla Resumen -->
-    <section class="card panel">
+    <section class="card panel desktop-only-section">
       <div class="panel-header">
         <div>
           <h2>Resumen tabular del último corte</h2>
