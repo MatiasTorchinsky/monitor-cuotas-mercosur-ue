@@ -54,11 +54,11 @@
   }
 
   function getTipoLabel(cuota) {
-    return isSinLicencia(cuota) ? 'Sin licencia' : 'Licencia de importación';
+    return isSinLicencia(cuota) ? 'Sin licencia' : 'Con licencia';
   }
 
   function getTipoBadgeLabel(cuota) {
-    return isSinLicencia(cuota) ? 'Sin licencia' : 'Licencia de importación';
+    return isSinLicencia(cuota) ? 'Sin licencia' : 'Con licencia';
   }
 
   async function loadData() {
@@ -107,9 +107,9 @@
       a.rel = 'noopener noreferrer';
       let label = f.nombre;
       if (/licencia/i.test(label)) {
-        label = 'Licencia de importación (DG AGRI)';
+        label = 'Con licencia de importación (DG AGRI)';
       } else if (/primero llegado/i.test(label)) {
-        label = 'Sin licencia (DG TAXUD)';
+        label = 'Sin licencia de importación (DG TAXUD)';
       }
       a.textContent = f.seccion ? `${label} — ${f.seccion}` : label;
       li.appendChild(a);
@@ -130,7 +130,7 @@
 
     document.getElementById('kpi-total').textContent = total;
     document.getElementById('kpi-total-sub').textContent =
-      `${sinLicCount} Sin licencia (DG TAXUD) · ${licCount} Licencia (DG AGRI)`;
+      `${sinLicCount} Sin licencia (DG TAXUD) · ${licCount} Con licencia (DG AGRI)`;
 
     document.getElementById('kpi-activas').textContent = `${activas.length} de ${total}`;
     document.getElementById('kpi-activas-sub').textContent =
@@ -291,7 +291,7 @@
 
     const groups = [
       { label: 'Sin licencia — DG TAXUD (semanal)', match: (c) => isSinLicencia(c) },
-      { label: 'Licencia de importación — DG AGRI (mensual)', match: (c) => !isSinLicencia(c) }
+      { label: 'Con licencia — DG AGRI (mensual)', match: (c) => !isSinLicencia(c) }
     ];
 
     groups.forEach((g) => {
