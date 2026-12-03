@@ -171,7 +171,8 @@
       }
     });
 
-    const dynamicHeight = Math.max(260, sorted.length * 26 + 70);
+    const isMobile = window.innerWidth <= 720;
+    const dynamicHeight = Math.max(260, sorted.length * (isMobile ? 28 : 26) + 70);
     el.style.height = `${dynamicHeight}px`;
     chartRanking.resize();
 
@@ -180,7 +181,7 @@
     const option = {
       animationDuration: 350,
       toolbox: {
-        right: 12,
+        right: isMobile ? 4 : 12,
         top: 0,
         feature: {
           saveAsImage: {
@@ -193,6 +194,7 @@
       },
       tooltip: {
         trigger: 'axis',
+        confine: true,
         axisPointer: { type: 'shadow' },
         backgroundColor: '#0b2545',
         borderColor: '#1b4f8a',
@@ -213,19 +215,20 @@
         }
       },
       grid: {
-        left: 235,
-        right: 70,
-        top: 30,
-        bottom: 28
+        left: isMobile ? 124 : 235,
+        right: isMobile ? 52 : 70,
+        top: 32,
+        bottom: 26
       },
       xAxis: {
         type: 'value',
         min: 0,
         max: 100,
+        splitNumber: isMobile ? 2 : 5,
         axisLabel: {
           formatter: '{value}%',
           color: '#6b7f96',
-          fontSize: 11
+          fontSize: isMobile ? 10 : 11
         },
         splitLine: {
           lineStyle: { color: '#e6edf5', type: 'dashed' }
@@ -238,16 +241,16 @@
         axisTick: { show: false },
         axisLabel: {
           color: '#0f243d',
-          fontSize: 12,
+          fontSize: isMobile ? 11 : 12,
           fontWeight: 500,
-          width: 220,
+          width: isMobile ? 114 : 220,
           overflow: 'truncate'
         }
       },
       series: [
         {
           type: 'bar',
-          barMaxWidth: 16,
+          barMaxWidth: isMobile ? 14 : 16,
           showBackground: true,
           backgroundStyle: {
             color: '#eef3f9',
@@ -265,9 +268,9 @@
           label: {
             show: true,
             position: 'right',
-            distance: 8,
+            distance: isMobile ? 5 : 8,
             color: '#0f243d',
-            fontSize: 11.5,
+            fontSize: isMobile ? 10.5 : 11.5,
             fontWeight: 600,
             formatter: (p) => formatPct(p.value)
           }
@@ -371,10 +374,11 @@
       isSinLicencia(cuota) ? formatIsoDate(pt.fecha) : formatShortPeriod(pt.periodo)
     );
 
+    const isMobile = window.innerWidth <= 720;
     const option = {
       animationDuration: 300,
       toolbox: {
-        right: 12,
+        right: isMobile ? 4 : 12,
         top: 0,
         feature: {
           saveAsImage: {
@@ -387,6 +391,7 @@
       },
       tooltip: {
         trigger: 'axis',
+        confine: true,
         axisPointer: { type: 'none' },
         backgroundColor: '#0b2545',
         borderColor: '#1b4f8a',
@@ -405,26 +410,36 @@
       },
       legend: {
         bottom: 0,
-        textStyle: { color: '#475c74', fontSize: 12 }
+        type: 'scroll',
+        textStyle: { color: '#475c74', fontSize: isMobile ? 11 : 12 }
       },
       grid: {
-        left: 66,
-        right: 54,
-        top: 40,
-        bottom: 48
+        left: isMobile ? 48 : 66,
+        right: isMobile ? 40 : 54,
+        top: 38,
+        bottom: isMobile ? 62 : 48
       },
       xAxis: {
         type: 'category',
         data: xLabels,
         axisLine: { lineStyle: { color: '#cbd5e1' } },
-        axisLabel: { color: '#475c74', fontSize: 11 }
+        axisLabel: {
+          color: '#475c74',
+          fontSize: isMobile ? 10 : 11,
+          rotate: isMobile ? 35 : 0,
+          hideOverlap: true
+        }
       },
       yAxis: [
         {
           type: 'value',
           name: cuota.unidad,
-          nameTextStyle: { color: '#6b7f96', fontSize: 11 },
-          axisLabel: { formatter: (v) => fmtNum.format(v), color: '#6b7f96', fontSize: 11 },
+          nameTextStyle: { color: '#6b7f96', fontSize: isMobile ? 10 : 11 },
+          axisLabel: {
+            formatter: (v) => (isMobile && v >= 1000 ? `${fmtNum.format(v / 1000)}k` : fmtNum.format(v)),
+            color: '#6b7f96',
+            fontSize: isMobile ? 10 : 11
+          },
           splitLine: { lineStyle: { color: '#e6edf5', type: 'dashed' } }
         },
         {
@@ -432,8 +447,8 @@
           min: 0,
           max: 100,
           name: '% uso',
-          nameTextStyle: { color: '#6b7f96', fontSize: 11 },
-          axisLabel: { formatter: '{value}%', color: '#6b7f96', fontSize: 11 },
+          nameTextStyle: { color: '#6b7f96', fontSize: isMobile ? 10 : 11 },
+          axisLabel: { formatter: '{value}%', color: '#6b7f96', fontSize: isMobile ? 10 : 11 },
           splitLine: { show: false }
         }
       ],
@@ -519,13 +534,13 @@
         : `<span class="badge badge-code">${c.fuente}</span>`;
 
       tr.innerHTML = `
-        <td class="product-cell">${c.producto}</td>
-        <td><span class="badge ${isSinLicencia(c) ? 'badge-fifo' : 'badge-licencia'}">${getTipoBadgeLabel(c)}</span></td>
-        <td>${fuenteHtml}</td>
-        <td class="num">${formatNumber(c.volumen_actual, c.unidad)}</td>
-        <td class="num">${formatNumber(c.importaciones_actual, c.unidad)}</td>
-        <td class="num">${formatNumber(c.balance_actual, c.unidad)}</td>
-        <td class="num">
+        <td class="product-cell" data-label="Producto">${c.producto}</td>
+        <td data-label="Mecanismo"><span class="badge ${isSinLicencia(c) ? 'badge-fifo' : 'badge-licencia'}">${getTipoBadgeLabel(c)}</span></td>
+        <td data-label="Fuente / Código">${fuenteHtml}</td>
+        <td class="num" data-label="Cuota habilitada">${formatNumber(c.volumen_actual, c.unidad)}</td>
+        <td class="num" data-label="Utilizado">${formatNumber(c.importaciones_actual, c.unidad)}</td>
+        <td class="num" data-label="Saldo disponible">${formatNumber(c.balance_actual, c.unidad)}</td>
+        <td class="num" data-label="% Utilización">
           <div class="usage-cell">
             <div class="progress-track">
               <div class="progress-fill" style="width:${Math.min(100, c.uso_actual_pct)}%;background:${barColor};"></div>
@@ -533,7 +548,7 @@
             <strong>${formatPct(c.uso_actual_pct)}</strong>
           </div>
         </td>
-        <td>${corte}</td>
+        <td data-label="Corte">${corte}</td>
       `;
 
       tr.addEventListener('click', () => openProductDetail(c.id));
@@ -601,9 +616,17 @@
       });
     });
 
+    let lastIsMobile = window.innerWidth <= 720;
     window.addEventListener('resize', () => {
-      if (chartRanking) chartRanking.resize();
-      if (chartDetalle) chartDetalle.resize();
+      const nowMobile = window.innerWidth <= 720;
+      if (nowMobile !== lastIsMobile) {
+        lastIsMobile = nowMobile;
+        renderRankingChart(getFilteredCuotas());
+        renderDetailView();
+      } else {
+        if (chartRanking) chartRanking.resize();
+        if (chartDetalle) chartDetalle.resize();
+      }
     });
   }
 
