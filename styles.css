@@ -34,6 +34,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -43,6 +44,8 @@ body {
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 .sr-only {
@@ -176,6 +179,8 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* KPIs */
@@ -373,6 +378,8 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-secondary);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .control-grow {
@@ -390,10 +397,13 @@ body {
   padding: 7px 10px;
   outline: none;
   cursor: pointer;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .control-grow select {
-  flex: 1;
+  flex: 1 1 auto;
+  width: 100%;
 }
 
 .control-inline select:focus {
@@ -548,6 +558,12 @@ body {
   grid-template-columns: minmax(0, 1fr) 310px;
   gap: 20px;
   align-items: start;
+}
+
+.detail-main,
+.detail-sidebar {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .detail-sidebar {
@@ -823,25 +839,170 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .container {
-    padding: 0 16px;
+    padding: 0 14px;
+  }
+  .site-header {
+    padding: 20px 0 22px;
+  }
+  .header-meta {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cutoff-pill {
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .cutoff-label {
+    font-size: 0.65rem;
+  }
+  .cutoff-pill strong {
+    font-size: 0.82rem;
   }
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi-card {
+    padding: 14px 12px;
+  }
+  .kpi-value {
+    font-size: 1.45rem;
+  }
+  .kpi-sub {
+    font-size: 0.74rem;
+  }
+  .filters-bar {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .filter-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .segmented {
+    width: 100%;
+  }
+  .seg-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 7px 8px;
+    font-size: 0.78rem;
+  }
+  .filter-search {
+    max-width: 100%;
+    flex: 1 1 100%;
   }
   .panel {
-    padding: 18px 16px;
+    padding: 16px 14px;
+  }
+  .panel-controls,
+  .control-inline {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .control-inline select {
+    width: 100%;
+  }
+  .legend-inline {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .chart-medium {
+    height: 330px;
+  }
+  .detail-sidebar {
+    padding: 14px;
+  }
+  .detail-stats {
+    gap: 8px;
+  }
+  .detail-stat-val {
+    font-size: 0.95rem;
+  }
+
+  /* Tabla convertida a tarjetas apiladas en móvil: cero scroll horizontal */
+  .table-wrap {
+    border: none;
+    overflow: visible;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .data-table tbody tr {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+  }
+  .data-table tbody tr:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    text-align: right;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.84rem;
+  }
+  .data-table td:last-child {
+    border-bottom: none;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .data-table td.product-cell {
+    display: block;
+    text-align: left;
+    font-size: 0.96rem;
+    padding-top: 0;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td.product-cell::before {
+    display: none;
+  }
+  .data-table td.num {
+    text-align: right;
+  }
+  .usage-cell {
+    min-width: 0;
   }
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 20px;
-  }
-  .chart-ranking {
-    height: 620px;
   }
 }
