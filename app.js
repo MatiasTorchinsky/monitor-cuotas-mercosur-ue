@@ -409,7 +409,7 @@
         }
       },
       legend: {
-        bottom: 0,
+        bottom: 2,
         type: 'scroll',
         textStyle: { color: '#475c74', fontSize: isMobile ? 11 : 12 }
       },
@@ -417,7 +417,7 @@
         left: isMobile ? 48 : 66,
         right: isMobile ? 40 : 54,
         top: 38,
-        bottom: isMobile ? 62 : 48
+        bottom: isMobile ? 92 : 48
       },
       xAxis: {
         type: 'category',
@@ -426,6 +426,7 @@
         axisLabel: {
           color: '#475c74',
           fontSize: isMobile ? 10 : 11,
+          margin: isMobile ? 10 : 8,
           rotate: isMobile ? 35 : 0,
           hideOverlap: true
         }
