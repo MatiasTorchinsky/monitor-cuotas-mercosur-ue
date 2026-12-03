@@ -20,22 +20,18 @@
         <h1>Monitor de Uso de Cuotas Arancelarias</h1>
         <p class="header-subtitle">
           Seguimiento interactivo de contingentes arancelarios (TRQ) administrados bajo modalidad
-          <strong>FIFO (DG TAXUD)</strong> y <strong>Licencias (DG AGRI)</strong>.
+          <strong>Sin licencia (DG TAXUD)</strong> y <strong>Licencia de importación (DG AGRI)</strong>.
         </p>
       </div>
       <div class="header-meta">
         <div class="cutoff-pill">
-          <span class="cutoff-label">Último corte FIFO</span>
+          <span class="cutoff-label">Último corte Sin licencia (DG TAXUD)</span>
           <strong id="meta-fifo-date">—</strong>
         </div>
         <div class="cutoff-pill">
-          <span class="cutoff-label">Último período Licencias</span>
+          <span class="cutoff-label">Último período Licencia de importación (DG AGRI)</span>
           <strong id="meta-lic-date">—</strong>
         </div>
-        <button id="btn-export-all" class="btn-header" type="button" title="Descargar serie completa en CSV">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Descargar datos (CSV)
-        </button>
       </div>
     </div>
   </header>
@@ -71,8 +67,8 @@
         <span class="filter-label">Mecanismo:</span>
         <div class="segmented" id="filter-tipo" role="group" aria-label="Filtrar por mecanismo">
           <button type="button" class="seg-btn active" data-value="ALL">Todas</button>
-          <button type="button" class="seg-btn" data-value="FIFO">FIFO (DG TAXUD)</button>
-          <button type="button" class="seg-btn" data-value="Licencia">Licencia (DG AGRI)</button>
+          <button type="button" class="seg-btn" data-value="Sin licencia">Sin licencia (DG TAXUD)</button>
+          <button type="button" class="seg-btn" data-value="Licencia">Licencia de importación (DG AGRI)</button>
         </div>
       </div>
 
@@ -100,7 +96,7 @@
       <div class="panel-header">
         <div>
           <h2>Tasa de utilización por cuota (último corte)</h2>
-          <p class="panel-desc">Hacé clic en cualquier barra para inspeccionar su evolución histórica detallada más abajo.</p>
+          <p class="panel-desc">Hacé clic en cualquier barra para inspeccionar el foco por producto más abajo.</p>
         </div>
         <div class="panel-controls">
           <label class="control-inline">
@@ -115,76 +111,34 @@
         </div>
       </div>
       <div class="legend-inline">
-        <span class="legend-item"><span class="dot dot-licencia"></span>Licencia (DG AGRI)</span>
-        <span class="legend-item"><span class="dot dot-fifo"></span>FIFO (DG TAXUD)</span>
+        <span class="legend-item"><span class="dot dot-licencia"></span>Licencia de importación (DG AGRI)</span>
+        <span class="legend-item"><span class="dot dot-fifo"></span>Sin licencia (DG TAXUD)</span>
       </div>
       <div id="chart-ranking" class="chart-box chart-ranking"></div>
     </section>
 
-    <!-- Sección 2: Evolución Temporal -->
-    <section class="card panel" id="seccion-evolucion">
+    <!-- Sección 2: Foco por producto -->
+    <section class="card panel" id="seccion-foco">
       <div class="panel-header">
         <div>
-          <h2>Evolución temporal de las cuotas</h2>
-          <p class="panel-desc">Compará múltiples cuotas en el tiempo o analizá volumen utilizado y saldo remanente para un producto específico.</p>
-        </div>
-        <div class="segmented" id="evo-tabs" role="tablist">
-          <button type="button" class="seg-btn active" data-tab="comparativa" role="tab" aria-selected="true">Comparativa múltiple</button>
-          <button type="button" class="seg-btn" data-tab="detalle" role="tab" aria-selected="false">Foco por producto</button>
+          <h2>Foco por producto</h2>
+          <p class="panel-desc">Seleccioná una cuota para analizar su volumen utilizado, saldo disponible y tasa de utilización a lo largo del tiempo.</p>
         </div>
       </div>
 
-      <!-- Pestaña Comparativa -->
-      <div id="tab-comparativa" class="tab-content active">
-        <div class="subtoolbar">
-          <div class="filter-group">
-            <span class="filter-label">Frecuencia / Fuente:</span>
-            <div class="segmented" id="comp-source">
-              <button type="button" class="seg-btn active" data-value="FIFO">FIFO — Semanal (DG TAXUD)</button>
-              <button type="button" class="seg-btn" data-value="Licencia">Licencias — Mensual (DG AGRI)</button>
-            </div>
+      <div class="detail-layout">
+        <div class="detail-main">
+          <div class="subtoolbar">
+            <label class="control-inline control-grow">
+              <span>Producto seleccionado:</span>
+              <select id="detail-select"></select>
+            </label>
           </div>
-          <div class="filter-group">
-            <span class="filter-label">Métrica:</span>
-            <div class="segmented" id="comp-metric">
-              <button type="button" class="seg-btn active" data-value="uso_pct">% de uso</button>
-              <button type="button" class="seg-btn" data-value="importaciones">Volumen utilizado</button>
-              <button type="button" class="seg-btn" data-value="balance">Saldo disponible</button>
-            </div>
-          </div>
+          <div id="chart-detalle" class="chart-box chart-medium"></div>
         </div>
-
-        <div class="chips-bar">
-          <div class="chips-header">
-            <span class="filter-label">Productos visibles:</span>
-            <div class="chips-actions">
-              <button type="button" class="link-btn" id="chips-active-only">Solo con actividad</button>
-              <button type="button" class="link-btn" id="chips-all">Todos</button>
-              <button type="button" class="link-btn" id="chips-none">Ninguno</button>
-            </div>
-          </div>
-          <div id="product-chips" class="chips-list"></div>
-        </div>
-
-        <div id="chart-comparativa" class="chart-box chart-medium"></div>
-      </div>
-
-      <!-- Pestaña Foco por producto -->
-      <div id="tab-detalle" class="tab-content">
-        <div class="detail-layout">
-          <div class="detail-main">
-            <div class="subtoolbar">
-              <label class="control-inline control-grow">
-                <span>Producto seleccionado:</span>
-                <select id="detail-select"></select>
-              </label>
-            </div>
-            <div id="chart-detalle" class="chart-box chart-medium"></div>
-          </div>
-          <aside class="detail-sidebar" id="detail-card">
-            <!-- Rellenado dinámicamente -->
-          </aside>
-        </div>
+        <aside class="detail-sidebar" id="detail-card">
+          <!-- Rellenado dinámicamente -->
+        </aside>
       </div>
     </section>
 
@@ -193,13 +147,10 @@
       <div class="panel-header">
         <div>
           <h2>Resumen tabular del último corte</h2>
-          <p class="panel-desc">Hacé clic en los encabezados para ordenar o en una fila para ver su evolución detallada.</p>
+          <p class="panel-desc">Hacé clic en los encabezados para ordenar o en una fila para ver su foco por producto.</p>
         </div>
         <div class="panel-controls">
           <span class="table-count" id="table-count">—</span>
-          <button id="btn-export-filtered" class="btn-outline" type="button">
-            Exportar vista (CSV)
-          </button>
         </div>
       </div>
 
@@ -209,7 +160,7 @@
             <tr>
               <th data-sort="producto">Producto <span class="sort-ind"></span></th>
               <th data-sort="tipo">Mecanismo <span class="sort-ind"></span></th>
-              <th data-sort="codigo_orden">Código / Fuente <span class="sort-ind"></span></th>
+              <th data-sort="fuente">Fuente / Código <span class="sort-ind"></span></th>
               <th class="num" data-sort="volumen_actual">Cuota habilitada <span class="sort-ind"></span></th>
               <th class="num" data-sort="importaciones_actual">Utilizado <span class="sort-ind"></span></th>
               <th class="num" data-sort="balance_actual">Saldo disponible <span class="sort-ind"></span></th>
@@ -230,16 +181,16 @@
         <h3>Notas metodológicas</h3>
         <p>
           Los datos provienen de los reportes oficiales publicados por la Comisión Europea para las cuotas arancelarias
-          preferenciales otorgadas al MERCOSUR. Las cuotas <strong>FIFO</strong> (<em>first-come, first-served</em>)
-          se actualizan con frecuencia semanal (DG TAXUD) y las cuotas administradas mediante <strong>licencias</strong>
-          con frecuencia mensual acumulada (DG AGRI). Los volúmenes se expresan en <strong>toneladas métricas (TM)</strong>,
-          excepto <em>Destilados de caña</em> (litros).
+          preferenciales otorgadas al MERCOSUR. Las cuotas <strong>Sin licencia (DG TAXUD)</strong> se actualizan con
+          frecuencia semanal y las cuotas con <strong>Licencia de importación (DG AGRI)</strong> con frecuencia mensual
+          acumulada. Los volúmenes se expresan en <strong>toneladas métricas (TM)</strong>, excepto
+          <em>Destilados de caña</em> (litros).
         </p>
       </div>
       <div>
         <h3>Fuentes oficiales</h3>
         <ul id="fuentes-list" class="fuentes-list"></ul>
-        <p class="generated-note">Última generación de datos: <span id="meta-generated">—</span></p>
+        <p class="generated-note">Última actualización de datos: <span id="meta-generated">—</span></p>
       </div>
     </div>
   </footer>
