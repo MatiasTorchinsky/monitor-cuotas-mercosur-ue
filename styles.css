@@ -844,6 +844,12 @@ body {
 }
 
 @media (max-width: 720px) {
+  .hide-mobile {
+    display: none;
+  }
+  .desktop-only-section {
+    display: none;
+  }
   .container {
     padding: 0 14px;
   }
@@ -891,12 +897,14 @@ body {
   }
   .segmented {
     width: 100%;
+    flex-wrap: nowrap;
   }
   .seg-btn {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     text-align: center;
-    padding: 7px 8px;
-    font-size: 0.78rem;
+    padding: 7px 6px;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
   .filter-search {
     max-width: 100%;
@@ -919,7 +927,7 @@ body {
     gap: 6px;
   }
   .chart-medium {
-    height: 330px;
+    height: 365px;
   }
   .detail-sidebar {
     padding: 14px;
