@@ -133,8 +133,6 @@
       `${sinLicCount} Sin licencia (DG TAXUD) · ${licCount} Con licencia (DG AGRI)`;
 
     document.getElementById('kpi-activas').textContent = `${activas.length} de ${total}`;
-    document.getElementById('kpi-activas-sub').textContent =
-      total ? `${fmtPct.format((activas.length / total) * 100)}% del conjunto filtrado` : '—';
 
     document.getElementById('kpi-agotadas').textContent = agotadas.length;
     document.getElementById('kpi-agotadas-sub').textContent =
