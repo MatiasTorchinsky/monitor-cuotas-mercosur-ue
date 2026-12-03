@@ -180,18 +180,6 @@
 
     const option = {
       animationDuration: 350,
-      toolbox: {
-        right: isMobile ? 4 : 12,
-        top: 0,
-        feature: {
-          saveAsImage: {
-            title: 'Descargar PNG',
-            name: 'uso_cuotas_mercosur_ue',
-            backgroundColor: '#ffffff',
-            pixelRatio: 2
-          }
-        }
-      },
       tooltip: {
         trigger: 'axis',
         confine: true,
@@ -377,18 +365,6 @@
     const isMobile = window.innerWidth <= 720;
     const option = {
       animationDuration: 300,
-      toolbox: {
-        right: isMobile ? 4 : 12,
-        top: 0,
-        feature: {
-          saveAsImage: {
-            title: 'Descargar PNG',
-            name: `foco_${cuota.id}`,
-            backgroundColor: '#ffffff',
-            pixelRatio: 2
-          }
-        }
-      },
       tooltip: {
         trigger: 'axis',
         confine: true,
